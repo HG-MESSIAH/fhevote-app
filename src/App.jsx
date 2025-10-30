@@ -12,7 +12,7 @@ function App() {
   const [account, setAccount] = useState(null);
   const [provider, setProvider] = useState(null);
   const [contract, setContract] = useState(null);
-  //const [fhevmInstance, setFhevmInstance] = useState(null);
+  const [fhevmInstance, setFhevmInstance] = useState(null);
   const [currentView, setCurrentView] = useState('home');
   const [elections, setElections] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -34,16 +34,16 @@ function App() {
       const address = await signer.getAddress();
 
       // Initialize FHEVM
-      //await initFhevm();
-      //const instance = await createInstance({
-        //chainId: 8009, // Zama testnet
-        //networkUrl: 'https://devnet.zama.ai',
-        //gatewayUrl: 'https://gateway.zama.ai',
-      //});
+      await initFhevm();
+      const instance = await createInstance({
+        chainId: 8009, // Zama testnet
+        networkUrl: 'https://devnet.zama.ai',
+        gatewayUrl: 'https://gateway.zama.ai',
+      });
 
       setAccount(address);
       setProvider(provider);
-     // setFhevmInstance(instance);
+      setFhevmInstance(instance);
 
       // Initialize contract
       const contractInstance = new ethers.Contract(
@@ -118,13 +118,16 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <div>
-          <h1>🔐 FHEVote</h1>
-          <p className="tagline">Confidential On-Chain Voting with FHEVM</p>
+        <div className="header-left">
+          <div className="logo">🗳️</div>
+          <div className="header-content">
+            <h1>FHEVote</h1>
+            <p className="tagline">Confidential On-Chain Voting with FHEVM</p>
+          </div>
         </div>
         {!account ? (
           <button onClick={connectWallet} className="connect-btn">
-            Connect Wallet
+            🔗 Connect Wallet
           </button>
         ) : (
           <div className="account-info">
@@ -137,24 +140,72 @@ function App() {
 
       {account && (
         <>
-          <nav className="nav">
-            <button onClick={() => setCurrentView('home')} className={currentView === 'home' ? 'active' : ''}>
-              Home
-            </button>
-            <button onClick={() => setCurrentView('create')} className={currentView === 'create' ? 'active' : ''}>
-              Create Election
-            </button>
-            <button onClick={() => setCurrentView('vote')} className={currentView === 'vote' ? 'active' : ''}>
-              Vote
-            </button>
-            <button onClick={() => setCurrentView('results')} className={currentView === 'results' ? 'active' : ''}>
-              Results
-            </button>
-          </nav>
+          <div className="main-wrapper">
+            <nav className="nav">
+              <button onClick={() => setCurrentView('home')} className={currentView === 'home' ? 'active' : ''}>
+                🏠 Home
+              </button>
+              <button onClick={() => setCurrentView('create')} className={currentView === 'create' ? 'active' : ''}>
+                ➕ Create Election
+              </button>
+              <button onClick={() => setCurrentView('vote')} className={currentView === 'vote' ? 'active' : ''}>
+                🗳️ Vote
+              </button>
+              <button onClick={() => setCurrentView('results')} className={currentView === 'results' ? 'active' : ''}>
+                📊 Results
+              </button>
+            </nav>
 
-          <main className="main-content">
-            {loading ? <div className="loading">Loading...</div> : renderView()}
-          </main>
+            <main className="main-content">
+              {loading ? <div className="loading">Loading...</div> : renderView()}
+            </main>
+          </div>
+
+          <aside className="tutorial-sidebar">
+            <div className="tutorial-header">
+              <div className="tutorial-icon">📱</div>
+              <h3>Quick Guide</h3>
+            </div>
+            <div className="tutorial-steps">
+              <div className="tutorial-step">
+                <div className="step-number">1</div>
+                <div className="step-content">
+                  <h4>Connect Your Wallet</h4>
+                  <p>Click "Connect Wallet" and approve MetaMask to get started</p>
+                  <span className="tutorial-badge">Required</span>
+                </div>
+              </div>
+              <div className="tutorial-step">
+                <div className="step-number">2</div>
+                <div className="step-content">
+                  <h4>Create an Election</h4>
+                  <p>Set up a new election with title, options, and duration</p>
+                  <span className="tutorial-badge">Organizer</span>
+                </div>
+              </div>
+              <div className="tutorial-step">
+                <div className="step-number">3</div>
+                <div className="step-content">
+                  <h4>Cast Your Vote</h4>
+                  <p>Choose your option - your vote stays encrypted on-chain 🔐</p>
+                  <span className="tutorial-badge">Voter</span>
+                </div>
+              </div>
+              <div className="tutorial-step">
+                <div className="step-number">4</div>
+                <div className="step-content">
+                  <h4>View Results</h4>
+                  <p>After the election ends, results are decrypted and revealed</p>
+                  <span className="tutorial-badge">Public</span>
+                </div>
+              </div>
+            </div>
+            <div style={{marginTop: '24px', padding: '16px', background: 'rgba(124, 58, 237, 0.1)', borderRadius: '12px', border: '1px solid rgba(124, 58, 237, 0.3)'}}>
+              <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6}}>
+                💡 <strong style={{color: 'var(--text)'}}>Pro Tip:</strong> Your votes are encrypted using FHE technology. Nobody can see your choice, not even the organizer!
+              </p>
+            </div>
+          </aside>
         </>
       )}
 
@@ -163,12 +214,12 @@ function App() {
           <h2>Welcome to FHEVote</h2>
           <p>A decentralized voting platform powered by Fully Homomorphic Encryption</p>
           <ul className="features">
-            <li>✅ Vote confidentially - your choices remain encrypted</li>
-            <li>✅ Transparent tallying - results computed on-chain</li>
-            <li>✅ Prevent double voting - one vote per address</li>
-            <li>✅ Decentralized - no central authority</li>
+            <li>🔒 Vote confidentially - your choices remain encrypted</li>
+            <li>📊 Transparent tallying - results computed on-chain</li>
+            <li>🚫 Prevent double voting - one vote per address</li>
+            <li>🌐 Decentralized - no central authority</li>
           </ul>
-          <p>Connect your wallet to get started!</p>
+          <p style={{marginTop: '40px', fontSize: '1.1rem', fontWeight: '600'}}>Connect your wallet to get started!</p>
         </div>
       )}
     </div>
