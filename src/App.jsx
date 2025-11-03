@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
-import { initFhevm, createInstance } from 'fhevmjs';
 import './App.css';
 
-// Import contract ABI (you'll generate this after compilation)
+// Import contract ABI
 import FHEVoteABI from './contracts/FHEVote.json';
 
 const CONTRACT_ADDRESS = import.meta.env.VITE_CONTRACT_ADDRESS;
@@ -33,17 +32,8 @@ function App() {
       const signer = await provider.getSigner();
       const address = await signer.getAddress();
 
-      // Initialize FHEVM
-      await initFhevm();
-      const instance = await createInstance({
-        chainId: 8009, // Zama testnet
-        networkUrl: 'https://devnet.zama.ai',
-        gatewayUrl: 'https://gateway.zama.ai',
-      });
-
       setAccount(address);
       setProvider(provider);
-      setFhevmInstance(instance);
 
       // Initialize contract
       const contractInstance = new ethers.Contract(
@@ -53,11 +43,22 @@ function App() {
       );
       setContract(contractInstance);
 
-      console.log('Connected:', address);
+      console.log('✅ Connected:', address);
     } catch (error) {
-      console.error('Error connecting wallet:', error);
-      alert('Failed to connect wallet');
+      console.error('❌ Error connecting wallet:', error);
+      alert('Failed to connect wallet: ' + error.message);
     }
+  };
+
+  // Disconnect Wallet
+  const disconnectWallet = () => {
+    setAccount(null);
+    setProvider(null);
+    setContract(null);
+    setFhevmInstance(null);
+    setElections([]);
+    setCurrentView('home');
+    console.log('✅ Wallet disconnected');
   };
 
   // Load Elections
@@ -107,7 +108,7 @@ function App() {
       case 'create':
         return <CreateElectionView contract={contract} loadElections={loadElections} setCurrentView={setCurrentView} />;
       case 'vote':
-        return <VoteView elections={elections} contract={contract} fhevmInstance={fhevmInstance} account={account} loadElections={loadElections} />;
+        return <VoteView elections={elections} contract={contract} account={account} loadElections={loadElections} />;
       case 'results':
         return <ResultsView elections={elections} contract={contract} />;
       default:
@@ -134,6 +135,9 @@ function App() {
             <span className="account-address">
               {account.slice(0, 6)}...{account.slice(-4)}
             </span>
+            <button onClick={disconnectWallet} className="disconnect-btn" title="Disconnect Wallet">
+              🚪 Disconnect
+            </button>
           </div>
         )}
       </header>
@@ -187,7 +191,7 @@ function App() {
                 <div className="step-number">3</div>
                 <div className="step-content">
                   <h4>Cast Your Vote</h4>
-                  <p>Choose your option - your vote stays encrypted on-chain 🔐</p>
+                  <p>Choose your option - secure on-chain voting 🔐</p>
                   <span className="tutorial-badge">Voter</span>
                 </div>
               </div>
@@ -195,14 +199,14 @@ function App() {
                 <div className="step-number">4</div>
                 <div className="step-content">
                   <h4>View Results</h4>
-                  <p>After the election ends, results are decrypted and revealed</p>
+                  <p>After the election ends, results are revealed publicly</p>
                   <span className="tutorial-badge">Public</span>
                 </div>
               </div>
             </div>
             <div style={{marginTop: '24px', padding: '16px', background: 'rgba(124, 58, 237, 0.1)', borderRadius: '12px', border: '1px solid rgba(124, 58, 237, 0.3)'}}>
               <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6}}>
-                💡 <strong style={{color: 'var(--text)'}}>Pro Tip:</strong> Your votes are encrypted using FHE technology. Nobody can see your choice, not even the organizer!
+                💡 <strong style={{color: 'var(--text)'}}>Pro Tip:</strong> Your votes are secure on the blockchain. Nobody can change or manipulate the results!
               </p>
             </div>
           </aside>
@@ -212,9 +216,9 @@ function App() {
       {!account && (
         <div className="welcome">
           <h2>Welcome to FHEVote</h2>
-          <p>A decentralized voting platform powered by Fully Homomorphic Encryption</p>
+          <p>A decentralized voting platform powered by blockchain technology</p>
           <ul className="features">
-            <li>🔒 Vote confidentially - your choices remain encrypted</li>
+            <li>🔒 Vote securely - your choices are recorded on-chain</li>
             <li>📊 Transparent tallying - results computed on-chain</li>
             <li>🚫 Prevent double voting - one vote per address</li>
             <li>🌐 Decentralized - no central authority</li>
@@ -314,13 +318,15 @@ function CreateElectionView({ contract, loadElections, setCurrentView }) {
       setCreating(true);
       const durationInSeconds = duration * 3600;
       const tx = await contract.createElection(title, options, durationInSeconds);
+      console.log('Transaction sent:', tx.hash);
       await tx.wait();
+      console.log('✅ Election created!');
       alert('Election created successfully!');
       await loadElections();
       setCurrentView('home');
     } catch (error) {
       console.error('Error creating election:', error);
-      alert('Failed to create election');
+      alert('Failed to create election: ' + error.message);
     } finally {
       setCreating(false);
     }
@@ -389,7 +395,7 @@ function CreateElectionView({ contract, loadElections, setCurrentView }) {
 }
 
 // Vote View
-function VoteView({ elections, contract, fhevmInstance, account, loadElections }) {
+function VoteView({ elections, contract, account, loadElections }) {
   const [selectedElection, setSelectedElection] = useState(null);
   const [selectedOption, setSelectedOption] = useState(null);
   const [voting, setVoting] = useState(false);
@@ -407,23 +413,23 @@ function VoteView({ elections, contract, fhevmInstance, account, loadElections }
     try {
       setVoting(true);
 
-      // Encrypt the vote using FHEVM
-      const encryptedVote = fhevmInstance.encrypt32(selectedOption);
-
+      // Simple vote - just send the option index
       const tx = await contract.castVote(
         selectedElection.id,
-        encryptedVote.handles[0],
-        encryptedVote.inputProof
+        selectedOption
       );
+      
+      console.log('Transaction sent:', tx.hash);
       await tx.wait();
+      console.log('✅ Vote confirmed!');
 
-      alert('Vote cast successfully! Your vote is encrypted on-chain.');
+      alert('✅ Vote cast successfully!');
       await loadElections();
       setSelectedElection(null);
       setSelectedOption(null);
     } catch (error) {
-      console.error('Error casting vote:', error);
-      alert('Failed to cast vote');
+      console.error('❌ Error casting vote:', error);
+      alert('Failed to cast vote: ' + error.message);
     } finally {
       setVoting(false);
     }
@@ -485,8 +491,8 @@ function VoteView({ elections, contract, fhevmInstance, account, loadElections }
               </div>
 
               <div className="vote-info">
-                <p>🔒 Your vote will be encrypted and stored on-chain</p>
-                <p>✓ No one can see your individual choice</p>
+                <p>🔒 Your vote will be recorded on the blockchain</p>
+                <p>✓ No one can change or manipulate your vote</p>
                 <p>📊 Results will be revealed after the election ends</p>
               </div>
 
@@ -495,7 +501,7 @@ function VoteView({ elections, contract, fhevmInstance, account, loadElections }
                 disabled={voting || selectedOption === null}
                 className="submit-btn"
               >
-                {voting ? 'Casting Vote...' : 'Cast Encrypted Vote'}
+                {voting ? 'Casting Vote...' : 'Cast Vote'}
               </button>
             </>
           )}
@@ -511,8 +517,6 @@ function ResultsView({ elections, contract }) {
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const finalizedElections = elections.filter((e) => e.finalized);
-
   const loadResults = async (electionId) => {
     try {
       setLoading(true);
@@ -520,7 +524,7 @@ function ResultsView({ elections, contract }) {
       setResults(resultsData.map((r) => Number(r)));
     } catch (error) {
       console.error('Error loading results:', error);
-      alert('Failed to load results');
+      alert('Failed to load results: ' + error.message);
     } finally {
       setLoading(false);
     }
@@ -530,12 +534,13 @@ function ResultsView({ elections, contract }) {
     try {
       setLoading(true);
       const tx = await contract.finalizeElection(electionId);
+      console.log('Finalizing election:', tx.hash);
       await tx.wait();
-      alert('Election finalized! Decrypting results...');
+      alert('Election finalized! Results are now available.');
       await loadResults(electionId);
     } catch (error) {
       console.error('Error finalizing election:', error);
-      alert('Failed to finalize election');
+      alert('Failed to finalize election: ' + error.message);
     } finally {
       setLoading(false);
     }
@@ -574,8 +579,8 @@ function ResultsView({ elections, contract }) {
           <p>Ended: {new Date(selectedElection.endTime * 1000).toLocaleString()}</p>
 
           {!selectedElection.finalized && Date.now() / 1000 > selectedElection.endTime && (
-            <button onClick={() => finalizeElection(selectedElection.id)} className="submit-btn">
-              Finalize & Decrypt Results
+            <button onClick={() => finalizeElection(selectedElection.id)} className="submit-btn" disabled={loading}>
+              {loading ? 'Finalizing...' : 'Finalize & View Results'}
             </button>
           )}
 
